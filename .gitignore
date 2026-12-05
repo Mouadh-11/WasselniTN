@@ -1,0 +1,9 @@
+target/
+node_modules/
+dist/
+*.class
+*.db
+.idea/
+.vscode/
+.env
+uploads/
