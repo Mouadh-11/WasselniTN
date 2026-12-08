@@ -1,9 +1,19 @@
+# Java / Maven
 target/
+*.class
+*.jar
+*.log
+
+# Node
 node_modules/
 dist/
-*.class
-*.db
+
+# IDE
 .idea/
 .vscode/
+*.iml
+
+# Secrets et donnees locales
 .env
 uploads/
+*.db
