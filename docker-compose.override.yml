@@ -1,0 +1,23 @@
+# Fichier charge AUTOMATIQUEMENT par "docker compose up" : il expose sur ton PC les bases de donnees
+# et les services SOAP / gRPC, pour les ouvrir avec DBeaver, MongoDB Compass, Postman...
+# (usage developpement uniquement). Les ports "hote" sont volontairement inhabituels pour ne pas
+# entrer en conflit avec d'autres projets.
+services:
+  user-db:
+    ports: ["5441:5432"]      # PostgreSQL user_db
+  trip-db:
+    ports: ["5442:5432"]      # PostgreSQL trip_db
+  booking-db:
+    ports: ["5443:5432"]      # PostgreSQL booking_db
+  payment-db:
+    ports: ["5444:5432"]      # PostgreSQL payment_db
+  mongo:
+    ports: ["27018:27017"]    # MongoDB notification_db
+  redis:
+    ports: ["6380:6379"]      # Redis (suivi des trajets)
+  payment-service:
+    ports: ["8084:8084"]      # SOAP : POST http://localhost:8084/ws  |  WSDL : /ws/payments.wsdl
+  notification-service:
+    ports: ["9090:9090"]      # gRPC (Postman)
+  tracking-service:
+    ports: ["9091:9091"]      # gRPC (Postman)

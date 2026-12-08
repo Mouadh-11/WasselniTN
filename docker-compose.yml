@@ -1,0 +1,214 @@
+# WasselniTN - architecture microservices complete
+#   Lancer :  docker compose up --build
+#   Application : http://localhost:3000   |   API (Gateway) : http://localhost:8090
+#
+# Seuls le frontend (3000) et la Gateway (8080) sont exposes. Les services, les bases de
+# donnees, MongoDB et Redis restent sur le reseau interne ("database per service").
+
+networks:
+  wasselni-net:
+    driver: bridge
+
+volumes:
+  user-db-data:
+  trip-db-data:
+  booking-db-data:
+  payment-db-data:
+  mongo-data:
+  redis-data:
+  user-uploads:
+
+x-postgres: &postgres
+  image: postgres:15-alpine
+  restart: unless-stopped
+  networks: [wasselni-net]
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    interval: 10s
+    timeout: 5s
+    retries: 10
+
+services:
+
+  # ── Bases de donnees ────────────────────────────────────────────
+  user-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+
+  trip-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: trip_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - trip-db-data:/var/lib/postgresql/data
+
+  booking-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - booking-db-data:/var/lib/postgresql/data
+
+  payment-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - payment-db-data:/var/lib/postgresql/data
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    networks: [wasselni-net]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [wasselni-net]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Microservices ───────────────────────────────────────────────
+  user-service:                      # REST + PostgreSQL
+    build: ./user-service
+    restart: unless-stopped
+    depends_on:
+      user-db:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -XX:+UseSerialGC"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/user_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-wasselnitn-dev-jwt-secret-change-me}
+      APP_UPLOAD_DIR: /app/uploads
+    volumes:
+      - user-uploads:/app/uploads
+    networks: [wasselni-net]
+
+  trip-service:                      # REST + PostgreSQL ; gRPC -> Tracking ; REST -> Booking
+    build: ./trip-service
+    restart: unless-stopped
+    depends_on:
+      trip-db:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -XX:+UseSerialGC"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://trip-db:5432/trip_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      TRACKING_GRPC_HOST: tracking-service
+      TRACKING_GRPC_PORT: "9091"
+      BOOKING_SERVICE_URL: http://booking-service:8083
+    networks: [wasselni-net]
+
+  booking-service:                   # REST + PostgreSQL ; REST -> Trip ; SOAP -> Payment ; gRPC -> Notification
+    build: ./booking-service
+    restart: unless-stopped
+    depends_on:
+      booking-db:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -XX:+UseSerialGC"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://booking-db:5432/booking_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      TRIP_SERVICE_URL: http://trip-service:8082
+      NOTIFICATION_GRPC_HOST: notification-service
+      NOTIFICATION_GRPC_PORT: "9090"
+      PAYMENT_SOAP_URL: http://payment-service:8084/ws
+      PAYMENT_WS_USERNAME: booking-service
+      PAYMENT_WS_PASSWORD: ${PAYMENT_WS_PASSWORD:-change-me-in-production}
+    networks: [wasselni-net]
+
+  payment-service:                   # SOAP + PostgreSQL
+    build: ./payment-service
+    restart: unless-stopped
+    depends_on:
+      payment-db:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -XX:+UseSerialGC"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://payment-db:5432/payment_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      PAYMENT_WS_SECURITY_ENABLED: "true"
+      PAYMENT_WS_USERNAME: booking-service
+      PAYMENT_WS_PASSWORD: ${PAYMENT_WS_PASSWORD:-change-me-in-production}
+    networks: [wasselni-net]
+
+  tracking-service:                  # gRPC + Redis ; gRPC -> Notification
+    build: ./tracking-service
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -XX:+UseSerialGC"
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      NOTIFICATION_GRPC_HOST: notification-service
+      NOTIFICATION_GRPC_PORT: "9090"
+    networks: [wasselni-net]
+
+  notification-service:              # gRPC + MongoDB
+    build: ./notification-service
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -XX:+UseSerialGC"
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/notification_db
+    networks: [wasselni-net]
+
+  # ── Point d'entree unique ───────────────────────────────────────
+  api-gateway:
+    build: ./api-gateway
+    restart: unless-stopped
+    depends_on:
+      - user-service
+      - trip-service
+      - booking-service
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx320m -XX:+UseSerialGC"
+      USER_SERVICE_URL: http://user-service:8081
+      TRIP_SERVICE_URL: http://trip-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-wasselnitn-dev-jwt-secret-change-me}
+    ports:
+      - "8090:8080"
+    networks: [wasselni-net]
+
+  # ── Interface web ───────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "3000:80"
+    networks: [wasselni-net]
