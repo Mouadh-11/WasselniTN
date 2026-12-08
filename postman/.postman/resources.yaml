@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 826d066c-d7c1-4191-8531-58bb52078e23
+
+localResources:
+  collections:
+    - ../WasselniTN.postman_collection.json

@@ -1,0 +1,1329 @@
+{
+  "info": {
+    "name": "WasselniTN - Tests de l'API",
+    "description": "Collection de tests : REST (Gateway), SOAP (Payment) et vérification des flux gRPC. Lancer les dossiers dans l'ordre (Run collection). Prérequis : docker compose up -d.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090"
+    },
+    {
+      "key": "soapUrl",
+      "value": "http://localhost:8084/ws"
+    },
+    {
+      "key": "wsUser",
+      "value": "booking-service"
+    },
+    {
+      "key": "wsPass",
+      "value": "change-me-in-production"
+    },
+    {
+      "key": "password",
+      "value": "12345678"
+    },
+    {
+      "key": "departureDate",
+      "value": "2027-12-31"
+    },
+    {
+      "key": "driverEmail",
+      "value": ""
+    },
+    {
+      "key": "passengerEmail",
+      "value": ""
+    },
+    {
+      "key": "tokenDriver",
+      "value": ""
+    },
+    {
+      "key": "tokenPassenger",
+      "value": ""
+    },
+    {
+      "key": "driverId",
+      "value": ""
+    },
+    {
+      "key": "passengerId",
+      "value": ""
+    },
+    {
+      "key": "tripId",
+      "value": ""
+    },
+    {
+      "key": "reservationId",
+      "value": ""
+    },
+    {
+      "key": "soapReservationId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Authentification (User Service - REST)",
+      "item": [
+        {
+          "name": "Inscription conducteur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Conducteur\",\n  \"email\": \"{{driverEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('driverEmail', 'conducteur' + Date.now() + '@test.com');",
+                  "pm.collectionVariables.set('departureDate', new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Un token JWT est renvoyé\", function () { pm.expect(j.accessToken).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Le mot de passe n'est jamais renvoyé\", function () { pm.expect(JSON.stringify(j)).to.not.include(\"password\"); });",
+                  "pm.collectionVariables.set('tokenDriver', j.accessToken);",
+                  "pm.collectionVariables.set('driverId', j.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription passager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Passager\",\n  \"email\": \"{{passengerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('passengerEmail', 'passager' + Date.now() + '@test.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('tokenPassenger', j.accessToken);",
+                  "pm.collectionVariables.set('passengerId', j.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion conducteur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{driverEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Token JWT renvoyé\", function () { pm.expect(pm.response.json().accessToken).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion avec un mauvais mot de passe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{driverEmail}}\",\n  \"password\": \"mauvais-mot-de-passe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401 Unauthorized\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mon profil (JWT)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Email du conducteur\", function () { pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get(\"driverEmail\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription avec un email déjà utilisé",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Doublon\",\n  \"email\": \"{{driverEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409 Conflict\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription avec un mot de passe trop court",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Court\",\n  \"email\": \"court@test.com\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request (validation)\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Lance d'abord ce dossier : il crée les deux comptes et enregistre les tokens."
+    },
+    {
+      "name": "2 - Trajets (Trip Service - REST)",
+      "item": [
+        {
+          "name": "Créer un trajet (conducteur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": \"Sousse\",\n  \"destination\": \"Tunis\",\n  \"departureDate\": \"{{departureDate}}\",\n  \"departureTime\": \"08:00\",\n  \"seatsAvailable\": 3,\n  \"price\": 15.5,\n  \"description\": \"Trajet de test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Trajet ACTIVE avec 3 places\", function () { pm.expect(j.status).to.eql(\"ACTIVE\"); pm.expect(j.seatsAvailable).to.eql(3); });",
+                  "pm.collectionVariables.set('tripId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un trajet sans token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": \"Sousse\",\n  \"destination\": \"Tunis\",\n  \"departureDate\": \"{{departureDate}}\",\n  \"seatsAvailable\": 3,\n  \"price\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Refusé par la Gateway : 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un trajet invalide (0 place)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": \"Sousse\",\n  \"destination\": \"Tunis\",\n  \"departureDate\": \"{{departureDate}}\",\n  \"seatsAvailable\": 0,\n  \"price\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 (validation)\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechercher des trajets (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips?origin=sousse&destination=tunis&status=ACTIVE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"La réponse est paginée et contient le trajet\", function () { const j = pm.response.json(); pm.expect(j.content).to.be.an(\"array\").that.is.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d'un trajet (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Bon trajet\", function () { pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"tripId\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trajets d'un conducteur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips/driver/{{driverId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Tableau non vide\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier le trajet d'un autre (interdit)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": \"Sousse\",\n  \"destination\": \"Sfax\",\n  \"departureDate\": \"{{departureDate}}\",\n  \"seatsAvailable\": 3,\n  \"price\": 15.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403 Forbidden\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 - Réservations (Booking : REST -> Trip, SOAP -> Payment, gRPC -> Notification)",
+      "item": [
+        {
+          "name": "Réserver une place (passager)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tripId\": {{tripId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Réservation PENDING sur le bon trajet\", function () { pm.expect(j.status).to.eql(\"PENDING\"); pm.expect(j.tripId).to.eql(Number(pm.collectionVariables.get(\"tripId\"))); });",
+                  "pm.collectionVariables.set('reservationId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vérifier qu'une place a été prise (Trip Service)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"2 places restantes sur 3\", function () { pm.expect(pm.response.json().seatsAvailable).to.eql(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réserver deux fois le même trajet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tripId\": {{tripId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409 Conflict\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Le conducteur ne peut pas réserver son propre trajet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tripId\": {{tripId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409 Conflict\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmer par le passager (interdit)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}/confirm"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403 Forbidden\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmer (conducteur) -> paiement SOAP",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}/confirm"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Réservation CONFIRMED et payée\", function () { pm.expect(j.status).to.eql(\"CONFIRMED\"); pm.expect(j.paymentStatus).to.eql(\"PAID\"); });",
+                  "pm.test(\"Numéro de facture INV-...\", function () { pm.expect(j.invoiceNumber).to.match(/^INV-/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Facture (Booking -> Payment, SOAP getInvoice)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}/invoice"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Facture payée de 15.5 TND\", function () { const j = pm.response.json(); pm.expect(j.status).to.eql(\"PAID\"); pm.expect(Number(j.amount)).to.eql(15.5); pm.expect(j.currency).to.eql(\"TND\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mes réservations (passager)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Au moins une réservation\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réservations reçues (conducteur)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/driver"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Au moins une réservation reçue\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 - Suivi du trajet (Trip -> Tracking en gRPC, Tracking -> Notification)",
+      "item": [
+        {
+          "name": "Démarrer le trajet (conducteur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/start"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Suivi actif\", function () { pm.expect(pm.response.json().active).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consulter le suivi sans token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/tracking"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"La position n'est jamais publique : 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Envoyer une position loin de Tunis (retard)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/position",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lat\": 34.74,\n  \"lng\": 10.76,\n  \"speedKmh\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Retard détecté (> 0 min)\", function () { pm.expect(j.delayMinutes).to.be.above(0); pm.expect(j.delayed).to.eql(true); });",
+                  "pm.test(\"Heure d'arrivée estimée fournie\", function () { pm.expect(j.eta).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consulter le suivi (passager)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/tracking"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Retard visible côté passager\", function () { pm.expect(pm.response.json().delayed).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Position invalide (latitude 200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/position",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lat\": 200,\n  \"lng\": 10.76\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 (validation)\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Terminer le trajet (conducteur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDriver}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/finish"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204 No Content\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Après ce dossier, regarde les logs : docker compose logs notification-service  (alerte TRIP_DELAY_ALERT en SMS/PUSH)."
+    },
+    {
+      "name": "5 - Annulation et remboursement (SOAP refundPayment)",
+      "item": [
+        {
+          "name": "Annuler la réservation (passager)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Annulée et remboursée\", function () { const j = pm.response.json(); pm.expect(j.status).to.eql(\"CANCELLED\"); pm.expect(j.paymentStatus).to.eql(\"REFUNDED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Annuler une seconde fois",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPassenger}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409 Conflict\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 - Payment Service direct (SOAP + WS-Security)",
+      "item": [
+        {
+          "name": "WSDL (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{soapUrl}}/payments.wsdl"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Le WSDL décrit les 3 opérations\", function () { const t = pm.response.text(); pm.expect(t).to.include(\"processPayment\"); pm.expect(t).to.include(\"refundPayment\"); pm.expect(t).to.include(\"getInvoice\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "processPayment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://wasselni.tn/payment\"\n                  xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\">\n  <soapenv:Header>\n    <wsse:Security>\n      <wsse:UsernameToken>\n        <wsse:Username>{{wsUser}}</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">{{wsPass}}</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n  </soapenv:Header>\n  <soapenv:Body>\n    <pay:processPaymentRequest>\n      <pay:reservationId>{{soapReservationId}}</pay:reservationId>\n      <pay:passengerId>{{passengerId}}</pay:passengerId>\n      <pay:amount>25.5</pay:amount>\n      <pay:currency>TND</pay:currency>\n      <pay:method>CARD</pay:method>\n    </pay:processPaymentRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('soapReservationId', String(Date.now() % 100000000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Paiement accepté avec facture\", function () { const t = pm.response.text(); pm.expect(t).to.include(\"PAID\"); pm.expect(t).to.include(\"INV-\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getInvoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://wasselni.tn/payment\"\n                  xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\">\n  <soapenv:Header>\n    <wsse:Security>\n      <wsse:UsernameToken>\n        <wsse:Username>{{wsUser}}</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">{{wsPass}}</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n  </soapenv:Header>\n  <soapenv:Body>\n    <pay:getInvoiceRequest>\n      <pay:reservationId>{{soapReservationId}}</pay:reservationId>\n    </pay:getInvoiceRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Facture trouvée\", function () { const t = pm.response.text(); pm.expect(t).to.include(\"INV-\"); pm.expect(t).to.include(\"TND\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "refundPayment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://wasselni.tn/payment\"\n                  xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\">\n  <soapenv:Header>\n    <wsse:Security>\n      <wsse:UsernameToken>\n        <wsse:Username>{{wsUser}}</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">{{wsPass}}</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n  </soapenv:Header>\n  <soapenv:Body>\n    <pay:refundPaymentRequest>\n      <pay:reservationId>{{soapReservationId}}</pay:reservationId>\n      <pay:reason>Test Postman</pay:reason>\n    </pay:refundPaymentRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Remboursement effectué\", function () { pm.expect(pm.response.text()).to.include(\"REFUNDED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "processPayment SANS en-tête WS-Security (rejeté)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://wasselni.tn/payment\"\n                  xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <pay:processPaymentRequest>\n      <pay:reservationId>{{soapReservationId}}</pay:reservationId>\n      <pay:passengerId>{{passengerId}}</pay:passengerId>\n      <pay:amount>25.5</pay:amount>\n      <pay:currency>TND</pay:currency>\n      <pay:method>CARD</pay:method>\n    </pay:processPaymentRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SOAP Fault d'authentification\", function () { const t = pm.response.text(); pm.expect(t).to.include(\"Fault\"); pm.expect(t).to.include(\"WS-Security\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "processPayment avec un mauvais mot de passe (rejeté)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://wasselni.tn/payment\"\n                  xmlns:wsse=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\">\n  <soapenv:Header>\n    <wsse:Security>\n      <wsse:UsernameToken>\n        <wsse:Username>{{wsUser}}</wsse:Username>\n        <wsse:Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText\">mauvais</wsse:Password>\n      </wsse:UsernameToken>\n    </wsse:Security>\n  </soapenv:Header>\n  <soapenv:Body>\n    <pay:processPaymentRequest>\n      <pay:reservationId>{{soapReservationId}}</pay:reservationId>\n      <pay:passengerId>{{passengerId}}</pay:passengerId>\n      <pay:amount>25.5</pay:amount>\n      <pay:currency>TND</pay:currency>\n      <pay:method>CARD</pay:method>\n    </pay:processPaymentRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SOAP Fault d'authentification\", function () { pm.expect(pm.response.text()).to.include(\"Fault\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Nécessite docker-compose.override.yml (port 8084 exposé)."
+    },
+    {
+      "name": "7 - Sécurité de la Gateway",
+      "item": [
+        {
+          "name": "Réservations sans token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token invalide",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer abc.def.ghi"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usurpation : faux en-tête X-User-Id sans token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Les en-têtes X-User-* du client sont ignorés : 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Route interne non exposée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/internal/trips/1/reserve-seat"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Introuvable depuis l'extérieur (404)\", function () { pm.expect(pm.response.code).to.be.oneOf([404, 405]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
