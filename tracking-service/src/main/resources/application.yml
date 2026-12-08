@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: tracking-service
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+grpc:
+  server:
+    port: ${GRPC_SERVER_PORT:9091}
+
+# Client gRPC vers le Notification Service (alertes de retard)
+notification:
+  grpc:
+    host: ${NOTIFICATION_GRPC_HOST:localhost}
+    port: ${NOTIFICATION_GRPC_PORT:9090}
+
+tracking:
+  # Vitesse supposee quand le conducteur n'envoie pas la sienne
+  default-speed-kmh: ${TRACKING_DEFAULT_SPEED_KMH:60}
+  # Retard (en minutes) a partir duquel on previent les passagers
+  delay-threshold-minutes: ${TRACKING_DELAY_THRESHOLD_MIN:15}
