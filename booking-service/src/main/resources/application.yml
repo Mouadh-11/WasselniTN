@@ -1,0 +1,34 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: booking-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/booking_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+# Client gRPC vers le Notification Service
+notification:
+  grpc:
+    host: ${NOTIFICATION_GRPC_HOST:localhost}
+    port: ${NOTIFICATION_GRPC_PORT:9090}
+
+# Client SOAP vers le Payment Service (WS-Security UsernameToken)
+payment:
+  soap:
+    url: ${PAYMENT_SOAP_URL:http://localhost:8084/ws}
+    username: ${PAYMENT_WS_USERNAME:booking-service}
+    password: ${PAYMENT_WS_PASSWORD:change-me-in-production}
+
+services:
+  trip:
+    # Adresse du Trip Service (nom du conteneur dans docker-compose)
+    url: ${TRIP_SERVICE_URL:http://localhost:8082}
