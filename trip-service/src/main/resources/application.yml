@@ -1,0 +1,27 @@
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: trip-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/trip_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+# Flux Trip -> Tracking (gRPC)
+tracking:
+  grpc:
+    host: ${TRACKING_GRPC_HOST:localhost}
+    port: ${TRACKING_GRPC_PORT:9091}
+
+# Flux Trip -> Booking (REST interne) : liste des passagers a prevenir en cas de retard
+services:
+  booking:
+    url: ${BOOKING_SERVICE_URL:http://localhost:8083}
