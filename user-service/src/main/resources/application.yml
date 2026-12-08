@@ -1,0 +1,28 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: user-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/user_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+app:
+  jwt:
+    # Doit etre IDENTIQUE a celui de l'API Gateway
+    secret: ${APP_JWT_SECRET:wasselnitn-dev-jwt-secret-change-me}
+    expiration-ms: ${APP_JWT_EXPIRATION_MS:604800000}
+  upload:
+    dir: ${APP_UPLOAD_DIR:uploads}
