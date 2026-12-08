@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package wasselni.notification;
+
+option java_multiple_files = true;
+option java_package = "tn.wasselni.grpc.notification";
+option java_outer_classname = "NotificationProto";
+
+// Contrat gRPC du Notification Service.
+// NB : copie identique dans notification-service, booking-service et tracking-service
+//      (reference : dossier proto/ a la racine du depot).
+service NotificationService {
+  // Envoie une notification (email / SMS / push) a un utilisateur et la conserve en base.
+  rpc SendNotification (SendNotificationRequest) returns (SendNotificationResponse);
+
+  // Liste les notifications d'un utilisateur (les plus recentes d'abord).
+  rpc ListNotifications (ListNotificationsRequest) returns (ListNotificationsResponse);
+}
+
+message SendNotificationRequest {
+  int64 recipient_user_id = 1;
+  // RESERVATION_CREATED, RESERVATION_CONFIRMED, RESERVATION_CANCELLED,
+  // WAITING_LIST_PROMOTED, PAYMENT_RECEIVED, PAYMENT_REFUNDED, TRIP_DELAY_ALERT, ...
+  string type = 2;
+  map<string, string> data = 3;
+}
+
+message SendNotificationResponse {
+  string notification_id = 1;
+  bool accepted = 2;
+}
+
+message ListNotificationsRequest {
+  int64 user_id = 1;
+  int32 limit = 2;
+}
+
+message NotificationItem {
+  string id = 1;
+  string type = 2;
+  string title = 3;
+  string message = 4;
+  repeated string channels = 5;
+  int64 created_at_epoch = 6;
+}
+
+message ListNotificationsResponse {
+  repeated NotificationItem items = 1;
+}

@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: notification-service
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/notification_db}
+      auto-index-creation: true
+
+grpc:
+  server:
+    port: ${GRPC_SERVER_PORT:9090}

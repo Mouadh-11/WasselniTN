@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package wasselni.tracking;
+
+option java_multiple_files = true;
+option java_package = "tn.wasselni.grpc.tracking";
+option java_outer_classname = "TrackingProto";
+
+// Contrat gRPC du Tracking Service (appele par le Trip Service).
+// NB : copie identique dans tracking-service et trip-service (reference : dossier proto/).
+service TrackingService {
+  rpc StartTracking (StartTrackingRequest) returns (TrackingStatus);
+  rpc UpdatePosition (PositionUpdate) returns (TrackingStatus);
+  rpc GetStatus (TripRef) returns (TrackingStatus);
+  rpc StopTracking (TripRef) returns (TrackingStatus);
+}
+
+message StartTrackingRequest {
+  int64 trip_id = 1;
+  int64 driver_id = 2;
+  string origin = 3;
+  string destination = 4;
+  double dest_lat = 5;
+  double dest_lng = 6;
+  int64 planned_arrival_epoch = 7;   // secondes
+  repeated int64 passenger_ids = 8;  // a prevenir en cas de retard
+}
+
+message PositionUpdate {
+  int64 trip_id = 1;
+  double lat = 2;
+  double lng = 3;
+  double speed_kmh = 4;              // 0 = inconnue
+}
+
+message TripRef {
+  int64 trip_id = 1;
+}
+
+message TrackingStatus {
+  int64 trip_id = 1;
+  bool active = 2;
+  double lat = 3;
+  double lng = 4;
+  double distance_remaining_km = 5;
+  int64 eta_epoch = 6;               // heure d'arrivee estimee (secondes)
+  int64 planned_arrival_epoch = 7;
+  int64 delay_minutes = 8;
+  bool delayed = 9;
+  int64 last_update_epoch = 10;
+}
