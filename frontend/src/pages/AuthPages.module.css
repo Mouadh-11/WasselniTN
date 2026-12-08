@@ -1,0 +1,112 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+}
+
+/* Decorative left panel */
+.panel {
+  flex: 0 0 420px;
+  background: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12);
+  position: relative;
+  overflow: hidden;
+}
+.panelContent { position: relative; z-index: 1; }
+.panelQuote {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+  font-weight: 300;
+  font-style: italic;
+  color: rgba(255,255,255,0.92);
+  line-height: 1.4;
+}
+.panelDecor {
+  margin-top: var(--space-10);
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50%       { transform: scale(1.4); opacity: 0.8; }
+}
+
+@media (max-width: 768px) { .panel { display: none; } }
+
+/* Form panel */
+.formPanel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-6);
+  background: var(--color-bg);
+  overflow-y: auto;
+}
+
+.formWrap {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.formHeader { display: flex; flex-direction: column; gap: var(--space-1); }
+.formHeader h1 { font-size: 1.75rem; font-weight: 500; }
+.formHeader p  { margin: 0; font-size: 14px; }
+
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.nameRow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+@media (max-width: 400px) { .nameRow { grid-template-columns: 1fr; } }
+
+/* Server error */
+.serverError {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger);
+  border: 1px solid rgba(220,38,38, 0.25);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: 14px;
+}
+
+/* Password strength */
+.strengthBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.strengthSegment {
+  flex: 1;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  transition: background var(--transition-base);
+}
+.strength1 { background: var(--color-danger); }
+.strength2 { background: var(--color-warning); }
+.strength3 { background: var(--color-success); }
+.strengthLabel { font-size: 11px; color: var(--color-text-muted); white-space: nowrap; }
+
+/* Switch link */
+.switchText { font-size: 14px; color: var(--color-text-secondary); text-align: center; margin: 0; }
+.switchLink { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }

@@ -1,0 +1,51 @@
+.hero {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+.heroInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.heroActions { flex-shrink: 0; }
+
+.name  { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 500; margin: 0; }
+.bio   { font-size: 15px; color: var(--color-text-secondary); margin: 0; max-width: 520px; }
+.joined { font-size: 13px; color: var(--color-text-muted); margin: 0; }
+
+.stats { display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; }
+.stat  { display: flex; flex-direction: column; gap: 2px; }
+.stat span:first-child { font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; color: var(--color-text-primary); }
+.stat span:last-child  { font-size: 11px; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+
+.vehicleCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-6);
+}
+.vehicleIcon   { font-size: 1.75rem; }
+.vehicleName   { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin: 0; }
+.vehicleMeta   { font-size: 13px; color: var(--color-text-muted); margin: 0; }
+
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--color-border); margin-bottom: var(--space-6); }
+.tab  {
+  padding: var(--space-3) var(--space-5);
+  background: none; border: none; border-bottom: 2px solid transparent;
+  font-family: var(--font-body); font-size: 14px; font-weight: 500;
+  color: var(--color-text-muted); cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+  margin-bottom: -1px;
+}
+.tab:hover   { color: var(--color-text-primary); }
+.tabActive   { color: var(--color-accent); border-bottom-color: var(--color-accent); }
+
+.grid  { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); }
+.empty { color: var(--color-text-muted); font-size: 14px; padding: var(--space-8) 0; }
+.about { display: flex; flex-direction: column; gap: var(--space-3); max-width: 600px; }
+.about p { font-size: 15px; color: var(--color-text-secondary); margin: 0; line-height: 1.65; }

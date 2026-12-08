@@ -1,0 +1,65 @@
+.wrapper { display: flex; flex-direction: column; gap: var(--space-1); }
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input {
+  width: 100%;
+  height: 48px;
+  padding: 18px 14px 6px;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  color: var(--color-text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(45,106,79, 0.12);
+}
+
+/* Floating label */
+.label {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+  transition: top var(--transition-fast), font-size var(--transition-fast), color var(--transition-fast);
+  transform-origin: left center;
+}
+
+.input:focus + .label,
+.input:not(:placeholder-shown) + .label {
+  top: 10px;
+  font-size: 11px;
+  color: var(--color-accent);
+  transform: translateY(0);
+}
+
+.toggle, .suffix {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  padding: 4px;
+  line-height: 1;
+  transition: color var(--transition-fast);
+}
+.toggle:hover { color: var(--color-text-primary); }
+
+.hasError .input { border-color: var(--color-danger); }
+.hasError .input:focus { box-shadow: 0 0 0 3px rgba(220,38,38, 0.12); }
+
+.error { font-size: 12px; color: var(--color-danger); padding-left: 2px; }

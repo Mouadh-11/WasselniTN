@@ -1,0 +1,27 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+  gap: var(--space-4);
+}
+.code {
+  font-family: var(--font-display);
+  font-size: 8rem;
+  font-weight: 300;
+  color: var(--color-border);
+  line-height: 1;
+}
+.wrap h1 { margin: 0; }
+.wrap p  { margin: 0; }
+.homeLink {
+  margin-top: var(--space-2);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 15px;
+  transition: opacity var(--transition-fast);
+}
+.homeLink:hover { opacity: 0.75; }

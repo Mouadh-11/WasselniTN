@@ -1,0 +1,8 @@
+.main {
+  min-height: calc(100vh - var(--nav-height));
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-10) var(--space-6);
+}
+.wide { max-width: 100%; padding: 0; }
+@media (max-width: 640px) { .main { padding: var(--space-6) var(--space-4); } }
