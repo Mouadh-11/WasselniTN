@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Contrat SOAP du Payment Service (contract-first). Le WSDL est genere a partir de ce schema. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://wasselni.tn/payment"
+           targetNamespace="http://wasselni.tn/payment"
+           elementFormDefault="qualified">
+
+    <!-- Paiement d'une reservation -->
+    <xs:element name="processPaymentRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="reservationId" type="xs:long"/>
+                <xs:element name="passengerId" type="xs:long"/>
+                <xs:element name="amount" type="xs:decimal"/>
+                <xs:element name="currency" type="xs:string" minOccurs="0"/>
+                <xs:element name="method" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="processPaymentResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="status" type="xs:string"/>
+                <xs:element name="paymentId" type="xs:long"/>
+                <xs:element name="invoiceNumber" type="xs:string" minOccurs="0"/>
+                <xs:element name="message" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Remboursement (annulation d'une reservation payee) -->
+    <xs:element name="refundPaymentRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="reservationId" type="xs:long"/>
+                <xs:element name="reason" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="refundPaymentResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="status" type="xs:string"/>
+                <xs:element name="refundedAmount" type="xs:decimal" minOccurs="0"/>
+                <xs:element name="message" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Facture -->
+    <xs:element name="getInvoiceRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="reservationId" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="getInvoiceResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="found" type="xs:boolean"/>
+                <xs:element name="invoiceNumber" type="xs:string" minOccurs="0"/>
+                <xs:element name="reservationId" type="xs:long" minOccurs="0"/>
+                <xs:element name="passengerId" type="xs:long" minOccurs="0"/>
+                <xs:element name="amount" type="xs:decimal" minOccurs="0"/>
+                <xs:element name="currency" type="xs:string" minOccurs="0"/>
+                <xs:element name="status" type="xs:string" minOccurs="0"/>
+                <xs:element name="issuedAt" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

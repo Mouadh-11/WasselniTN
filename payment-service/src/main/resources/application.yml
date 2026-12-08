@@ -1,0 +1,24 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/payment_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+payment:
+  security:
+    # WS-Security UsernameToken : le client (Booking) doit envoyer ces identifiants
+    enabled: ${PAYMENT_WS_SECURITY_ENABLED:true}
+    username: ${PAYMENT_WS_USERNAME:booking-service}
+    password: ${PAYMENT_WS_PASSWORD:change-me-in-production}
+  # Plafond du simulateur de paiement : au-dessus, le paiement est refuse
+  max-amount: ${PAYMENT_MAX_AMOUNT:1000}
